@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Joc Tenis de Masă Pro</title>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #container-joc {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            margin: 20px auto;
+        }
+        canvas {
+            background-color: #006633;
+            display: block;
+            border: 4px solid #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+        }
+        /* Ecran Meniu */
+        #meniu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(20, 20, 20, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            border: 4px solid #fff;
+            box-sizing: border-box;
+        }
+        h1 {
+            color: #ffff00;
+            margin-bottom: 20px;
+            font-size: 36px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .sectiune-meniu {
+            margin-bottom: 15px;
+        }
+        .eticheta {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #aaa;
+            margin-bottom: 6px;
+        }
+        .btn {
+            background-color: #333;
+            color: white;
+            border: 2px solid #555;
+            padding: 10px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0 5px;
+            border-radius: 5px;
+            transition: all 0.2s;
+        }
+        .btn.activ {
+            background-color: #006633;
+            border-color: #ffff00;
+            box-shadow: 0 0 10px rgba(255,255,0,0.5);
+        }
+        #text-controale {
+            font-size: 14px;
+            color: #00ffcc;
+            margin-top: 5px;
+            font-weight: 500;
+            min-height: 20px;
+        }
+        #btn-start {
+            background-color: #ffff00;
+            color: #000;
+            border: none;
+            font-size: 20px;
+            padding: 15px 40px;
+            margin-top: 15px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #btn-start:hover {
+            background-color: #fff;
+            transform: scale(1.05);
+        }
+        /* Controale Tactile Telefon */
+        .zona-atingere {
+            position: absolute;
+            width: 70px;
+            height: 100%;
+            top: 0;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 0;
+            box-sizing: border-box;
+            z-index: 5;
+        }
+        #controale-stanga { left: 15px; }
+        #controale-dreapta { right: 15px; }
+        .btn-tactil {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Scalare pentru mobil */
+        @media (max-width: 850px) {
+            #container-joc {
+                transform: scale(0.45);
+                margin: 0 auto;
+                transform-origin: top center;
+            }
+            body { overflow: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="container-joc">
+        <!-- MENIU JOC -->
+        <div id="meniu">
+            <h1>TENIS DE MASĂ</h1>
+            
+            <div class="sectiune-meniu">
+                <div class="eticheta">Alege Dispozitivul</div>
+                <button class="btn activ" id="opt-pc" onclick="setDispozitiv('pc')">Calculator (Taste)</button>
+                <button class="btn" id="opt-mobil" onclick="setDispozitiv('mobil')">Telefon (Touch)</button>
+            </div>
+
+            <div class="sectiune-meniu">
+                <div class="eticheta">Mod de Joc</div>
+                <button class="btn activ" id="opt-bot" onclick="setMod('bot')">Contra Bot</button>
+                <button class="btn" id="opt-om" onclick="setMod('om')">Contra Om Real</button>
+            </div>
+
+            <div class="sectiune-meniu" id="sectiune-dificultate">
+                <div class="eticheta">Dificultate Bot</div>
+                <button class="btn" id="opt-usor" onclick="setDificultate('usor')">Ușor</button>
+                <button class="btn activ" id="opt-mediu" onclick="setDificultate('mediu')">Mediu</button>
+                <button class="btn" id="opt-imposibil" onclick="setDificultate('imposibil')">Imposibil</button>
+            </div>
+
+            <!-- Text dinamic pentru afișarea condițiilor/controalelor -->
+            <div id="text-controale">Controale: Jucător 1 folosește tastele W / S</div>
+
+            <button id="btn-start" onclick="pornesteJocul()">JOACĂ</button>
+        </div>
+
+        <!-- CONTROALE TELEFON STANGA (Jucător 1) -->
+        <div id="controale-stanga" class="zona-atingere">
+            <div class="btn-tactil" id="btn-s1-sus">▲</div>
+            <div class="btn-tactil" id="btn-s1-jos">▼</div>
+        </div>
+
+        <!-- CONTROALE TELEFON DREAPTA (Jucător 2) -->
+        <div id="controale-dreapta" class="zona-atingere">
+            <div class="btn-tactil" id="btn-s2-sus">▲</div>
+            <div class="btn-tactil" id="btn-s2-jos">▼</div>
+        </div>
+
+        <canvas id="jocTenis" width="800" height="500"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("jocTenis");
+        const ctx = canvas.getContext("2d");
+
+        // Configurații inițiale
+        let configuratie = { dispozitiv: 'pc', mod: 'bot', dificultate: 'mediu' };
+        let jocInDesfasurare = false;
+        let jocTerminat = false;
+        let castigator = "";
+
+        const vitezaInitialaMinge = 5;
+        const coeficientAccelerare = 1.08; 
+
+        // Palete
+        const latimePaleta = 10;
+        const inaltimePaleta = 80;
+        const vitezaJucator = 8;
+        let vitezaBot = 4.8;
+
+        const jucator1 = { x: 10, y: canvas.height / 2 - 40, scor: 0 };
+        const jucator2 = { x: canvas.width - 20, y: canvas.height / 2 - 40, scor: 0 };
+
+        // Minge
+        const minge = { x: canvas.width / 2, y: canvas.height / 2, raza: 8, vitezaX: vitezaInitialaMinge, vitezaY: 4, vitezaMaxima: 22 };
+
+        // Control inputuri
+        const taste = {};
+        const touchStari = {};
+
+        window.addEventListener("keydown", (e) => taste[e.key] = true);
+        window.addEventListener("keyup", (e) => taste[e.key] = false);
+
+        // Actualizează dinamic condițiile și instrucțiunile de control în meniu
+        function actualizeazaTextControale() {
+            const elText = document.getElementById("text-controale");
+            if (configuratie.dispozitiv === 'pc') {
+                if (configuratie.mod === 'bot') {
+                    elText.innerHTML = "Controale PC: Jucător 1 (Tastele <b>W / S</b>) vs Bot";
+                } else {
+                    elText.innerHTML = "Controale PC: Jucător 1 (Tastele <b>W / S</b>) | Jucător 2 (Tastele <b>Săgeți</b>)";
+                }
+            } else {
+                if (configuratie.mod === 'bot') {
+                    elText.innerHTML = "Controale Mobil: Folosește butoanele tactile din <b>stânga</b> ecranului";
+                } else {
+                    elText.innerHTML = "Controale Mobil: Butoane în <b>stânga</b> (Jucător 1) și în <b>dreapta</b> (Jucător 2)";
+                }
+            }
+        }
+
+        function setDispozitiv(tip) {
+            configuratie.dispozitiv = tip;
+            document.getElementById('opt-pc').classList.toggle('activ', tip === 'pc');
+            document.getElementById('opt-mobil').classList.toggle('activ', tip === 'mobil');
+            actualizeazaTextControale();
+        }
+
+        function setMod(tip) {
+            configuratie.mod = tip;
+            document.getElementById('opt-bot').classList.toggle('activ', tip === 'bot');
+            document.getElementById('opt-om').classList.toggle('activ', tip === 'om');
+            
+            const secDificultate = document.getElementById('sectiune-dificultate');
+            if (tip === 'om') {
+                secDificultate.style.display = 'none';
+            } else {
+                secDificultate.style.display = 'block';
+            }
+            actualizeazaTextControale();
+        }
+
+        function setDificultate(nivel) {
+            configuratie.dificultate = nivel;
+            document.getElementById('opt-usor').classList.toggle('activ', nivel === 'usor');
+            document.getElementById('opt-mediu').classList.toggle('activ', nivel === 'mediu');
+            document.getElementById('opt-imposibil').classList.toggle('activ', nivel === 'imposibil');
+
+            if (nivel === 'usor') vitezaBot = 3.2;
+            else if (nivel === 'mediu') vitezaBot = 4.8;
+            else if (nivel === 'imposibil') vitezaBot = 9.0;
+        }
+
+        // Inițializare controale touch pe mobil
+        function adaugaEvenimenteTouch(idButon, cheieSimulata) {
+            const el = document.getElementById(idButon);
+            el.addEventListener("touchstart", (e) => { e.preventDefault(); touchStari[cheieSimulata] = true; });
+            el.addEventListener("touchend", (e) => { e.preventDefault(); touchStari[cheieSimulata] = false; });
+        }
+
+        adaugaEvenimenteTouch("btn-s1-sus", "w");
+        adaugaEvenimenteTouch("btn-s1-jos", "s");
+        adaugaEvenimenteTouch("btn-s2-sus", "ArrowUp");
+        adaugaEvenimenteTouch("btn-s2-jos", "ArrowDown");
+
+        function pornesteJocul() {
+            document.getElementById("meniu").style.display = "none";
+            
+            if (configuratie.dispozitiv === 'mobil') {
+                document.getElementById("controale-stanga").style.display = "flex";
+                if (configuratie.mod === 'om') {
+                    document.getElementById("controale-dreapta").style.display = "flex";
+                }
+            }
+
+            jucator1.scor = 0;
+            jucator2.scor = 0;
+            jocTerminat = false;
+            jocInDesfasurare = true;
+            reseteazaMinge();
+            gameLoop();
+        }
+
+        canvas.addEventListener("click", () => {
+            if (jocTerminat) {
+                document.getElementById("controale-stanga").style.display = "none";
+                document.getElementById("controale-dreapta").style.display = "none";
+                document.getElementById("meniu").style.display = "flex";
+                actualizeazaTextControale();
+            }
+        });
+
+        function reseteazaMinge() {
+            minge.x = canvas.width / 2;
+            minge.y = canvas.height / 2;
+            let directieX = minge.vitezaX > 0 ? -vitezaInitialaMinge : vitezaInitialaMinge;
+            minge.vitezaX = directieX;
+            minge.vitezaY = Math.random() > 0.5 ? 4 : -4;
+        }
+
+        function update() {
+            if (jocTerminat) return;
+
+            // Mișcare Jucător 1
+            if (taste["w"] || taste["W"] || touchStari["w"]) jucator1.y -= vitezaJucator;
+            if (taste["s"] || taste["S"] || touchStari["s"]) jucator1.y += vitezaJucator;
+
+            // Mișcare Jucător 2 sau Bot
+            if (configuratie.mod === 'om') {
+                if (taste["ArrowUp"] || touchStari["ArrowUp"]) jucator2.y -= vitezaJucator;
+                if (taste["ArrowDown"] || touchStari["ArrowDown"]) jucator2.y += vitezaJucator;
+            } else {
+                let centruBot = jucator2.y + inaltimePaleta / 2;
+                if (centruBot < minge.y - 12) jucator2.y += vitezaBot;
+                else if (centruBot > minge.y + 12) jucator2.y -= vitezaBot;
+            }
+
+            jucator1.y = Math.max(0, Math.min(canvas.height - inaltimePaleta, jucator1.y));
+            jucator2.y = Math.max(0, Math.min(canvas.height - inaltimePaleta, jucator2.y));
+
+            minge.x += minge.vitezaX;
+            minge.y += minge.vitezaY;
+
+            if (minge.y - minge.raza < 0 || minge.y + minge.raza > canvas.height) {
+                minge.vitezaY = -minge.vitezaY;
+            }
+
+            if (minge.x - minge.raza < jucator1.x + latimePaleta && minge.y > jucator1.y && minge.y < jucator1.y + inaltimePaleta) {
+                let punctImpact = minge.y - (jucator1.y + inaltimePaleta / 2);
+                minge.vitezaY = punctImpact * 0.15;
+                minge.vitezaX = -minge.vitezaX * coeficientAccelerare; 
+                minge.x = jucator1.x + latimePaleta + minge.raza;
+            }
+
+            if (minge.x + minge.raza > jucator2.x && minge.y > jucator2.y && minge.y < jucator2.y + inaltimePaleta) {
+                let punctImpact = minge.y - (jucator2.y + inaltimePaleta / 2);
+                minge.vitezaY = punctImpact * 0.15;
+                minge.vitezaX = -minge.vitezaX * coeficientAccelerare; 
+                minge.x = jucator2.x - minge.raza;
+            }
+
+            if (Math.abs(minge.vitezaX) > minge.vitezaMaxima) {
+                minge.vitezaX = minge.vitezaX > 0 ? minge.vitezaMaxima : -minge.vitezaMaxima;
+            }
+
+            if (minge.x < 0) {
+                jucator2.scor++;
+                if (jucator2.scor >= 11) {
+                    jocTerminat = true;
+                    castigator = configuratie.mod === 'bot' ? "Calculatorul a câștigat!" : "Jucătorul 2 a câștigat!";
+                } else { reseteazaMinge(); }
+            } else if (minge.x > canvas.width) {
+                jucator1.scor++;
+                if (jucator1.scor >= 11) {
+                    jocTerminat = true;
+                    castigator = "Jucătorul 1 a câștigat!";
+                } else { reseteazaMinge(); }
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = "#006633";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.4)";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+
+            ctx.fillStyle = "#FF3333";
+            ctx.fillRect(jucator1.x, jucator1.y, latimePaleta, inaltimePaleta);
+
+            ctx.fillStyle = "#3333FF";
+            ctx.fillRect(jucator2.x, jucator2.y, latimePaleta, inaltimePaleta);
+
+            if (!jocTerminat) {
+                ctx.fillStyle = "#FFFF00";
+                ctx.beginPath();
+                ctx.arc(minge.x, minge.y, minge.raza, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = "rgba(255,255,255,0.7)";
+            ctx.font = "bold 40px Arial";
+            ctx.fillText(jucator1.scor, canvas.width / 4, 60);
+            ctx.fillText(jucator2.scor, (canvas.width / 4) * 3, 60);
+
+            if (jocTerminat) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = "#FFFF00";
+                ctx.font = "bold 40px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("MECI TERMINAT", canvas.width / 2, canvas.height / 2 - 30);
+
+                ctx.fillStyle = "white";
+                ctx.font = "26px Arial";
+                ctx.fillText(castigator, canvas.width / 2, canvas.height / 2 + 10);
+
+                // Text dinamic pentru repornire adaptat la dispozitiv
+                ctx.font = "18px Arial";
+                ctx.fillStyle = "#ff5555";
+                let textRestart = configuratie.dispozitiv === 'pc' ? "Apasă Click pe ecran pentru a reveni la Meniu" : "Atinge ecranul pentru a reveni la Meniu";
+                ctx.fillText(textRestart, canvas.width / 2, canvas.height / 2 + 70);
+                ctx.textAlign = "start";
+            }
+        }
+
+        function gameLoop() {
+            if (!jocInDesfasurare) return;
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Pornire text inițial la deschiderea paginii
+        actualizeazaTextControale();
+    </script>
+</body>
+</html>
